@@ -1,1 +1,1 @@
-Jelszóval védett, titkosított kérdőív. Lejár: 2027-01-24.
+Jelszóval védett, titkosított kérdőív. Lejár: 2027-01-23.
