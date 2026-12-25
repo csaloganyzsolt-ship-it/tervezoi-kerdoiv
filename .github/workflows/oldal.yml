@@ -1,0 +1,27 @@
+# Az oldal kitétele, és a lejárat után a levétele. A lejárat napja a lejar.txt-ben van.
+name: Oldal
+on:
+  push: {branches: [main]}
+  schedule: [{cron: '17 3 * * *'}]
+  workflow_dispatch: {inputs: {lejart: {description: 'Levétel próbája', type: boolean, default: false}}}
+permissions: {contents: read, pages: write, id-token: write}
+concurrency: {group: oldal}
+jobs:
+  oldal:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: '${{ steps.ki.outputs.page_url }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - id: nap
+        env: {PROBA: '${{ inputs.lejart }}', ESEMENY: '${{ github.event_name }}'}
+        run: |
+          if [ "$PROBA" = "true" ] || [ "$(TZ=Europe/Budapest date +%F)" \> "$(tr -d '[:space:]' < lejar.txt)" ]; then
+            printf '<!DOCTYPE html><html lang="hu"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Lejárt</title><p>Ez az oldal lejárt.</p></html>' > oldal/index.html
+            echo kell=igen >> "$GITHUB_OUTPUT"
+          elif [ "$ESEMENY" != "schedule" ]; then echo kell=igen >> "$GITHUB_OUTPUT"; fi
+      - if: steps.nap.outputs.kell == 'igen'
+        uses: actions/upload-pages-artifact@v3
+        with: {path: oldal}
+      - id: ki
+        if: steps.nap.outputs.kell == 'igen'
+        uses: actions/deploy-pages@v4
